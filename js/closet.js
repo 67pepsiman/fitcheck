@@ -32,8 +32,10 @@ function initCloset() {
   if (!hasSavedCloset()) {
     closet = SAMPLE_CLOSET.map(item => ({ ...item, id: makeId(), photo: null }));
     saveCloset(closet);
+    savePrefs({ ...loadPrefs(), seedVersion: SAMPLE_VERSION });
   } else {
     closet = loadCloset();
+    upgradeStarterCloset();
   }
   buildFormChips();
   renderFilterBar();
@@ -355,6 +357,28 @@ function setLaundry(ids, inLaundry) {
   if (closetFilter === 'laundry' && !closet.some(x => x.inLaundry)) closetFilter = 'all';
   renderFilterBar();
   renderCloset();
+}
+
+// This phone has an older starter closet → swap in the new one.
+// Only clothes from the OLD starter list are removed, so anything you added
+// yourself (and your shoes, photos, laundry) stays exactly as it was.
+function upgradeStarterCloset() {
+  const prefs = loadPrefs();
+  if ((prefs.seedVersion || 1) >= SAMPLE_VERSION) return;   // already up to date
+
+  const CLOTHES = ['top', 'bottom', 'jacket'];
+  const isOldSample = item => CLOTHES.includes(item.type) && OLD_SAMPLE_NAMES.includes(item.name);
+  const kept = closet.filter(item => !isOldSample(item));
+  const keptNames = kept.map(item => item.name);
+  const added = SAMPLE_CLOSET
+    .filter(item => CLOTHES.includes(item.type) && !keptNames.includes(item.name))
+    .map(item => ({ ...item, id: makeId(), photo: null }));
+
+  closet = [...kept, ...added];
+  saveCloset(closet);
+  saveTodayOutfit(null);           // today's outfit may use clothes that are gone
+  savePrefs({ ...prefs, seedVersion: SAMPLE_VERSION });
+  setTimeout(() => showToast(`Closet updated: ${added.length} of your clothes added`), 600);
 }
 
 function loadSampleCloset() {

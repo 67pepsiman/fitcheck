@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- This line makes the page fit a phone screen instead of looking zoomed out -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>Fitcheck</title>
+  <!-- These let you "Add to Home Screen" so it opens like a real app (no browser bars) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fitcheck">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===== Top bar ===== -->
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="today-date"></p>
+        <h1 class="brand">Fitcheck</h1>
+      </div>
+    </header>
+
+    <!-- ===== TODAY screen ===== -->
+    <main id="view-today" class="view">
+      <!-- Today's weather (filled in by today.js). Tap it to refresh. -->
+      <button id="weather-strip" class="weather-strip" aria-label="Refresh weather"></button>
+
+      <!-- Style + occasion pickers (filled in by today.js) -->
+      <p class="picker-label">Style</p>
+      <div id="today-style" class="filter-bar compact"></div>
+      <p class="picker-label">Occasion</p>
+      <div id="today-occasion" class="filter-bar compact"></div>
+
+      <!-- The outfit itself gets drawn in here -->
+      <section id="outfit-card" class="outfit-card"></section>
+
+      <div class="outfit-actions">
+        <button id="wore-it-btn" class="btn btn-primary btn-grow">✓ Wore it</button>
+        <button id="pick-again-btn" class="btn btn-outline btn-grow">↻ Pick again</button>
+      </div>
+
+      <!-- "What's missing": a shopping tip when your closet comes up short -->
+      <section id="shop-card" class="shop-card" hidden></section>
+
+      <section class="stats-card">
+        <p class="eyebrow">Closet at a glance</p>
+        <div id="closet-stats" class="stats-grid"></div>
+      </section>
+    </main>
+
+    <!-- ===== CLOSET screen ===== -->
+    <main id="view-closet" class="view" hidden>
+      <div class="section-head">
+        <h2 class="section-title">My closet</h2>
+        <span id="closet-count" class="muted"></span>
+      </div>
+
+      <!-- Closet check: what should I buy next? (filled in by closet.js) -->
+      <section id="closet-check" class="closet-check"></section>
+
+      <!-- Filter chips: All / Tops / Bottoms / ... -->
+      <div id="closet-filters" class="filter-bar"></div>
+
+      <!-- The grid of clothing cards gets drawn in here by closet.js -->
+      <div id="closet-grid" class="closet-grid"></div>
+
+      <!-- Floating "+" button to add an item -->
+      <button id="add-item-btn" class="fab" aria-label="Add item">+</button>
+    </main>
+
+    <!-- ===== SAVED screen: your favorite outfits ===== -->
+    <main id="view-saved" class="view" hidden>
+      <div class="section-head">
+        <h2 class="section-title">Saved outfits</h2>
+        <span id="saved-count" class="muted"></span>
+      </div>
+      <!-- What the app has learned about your taste -->
+      <section id="taste-card" class="taste-card"></section>
+      <div id="saved-list" class="saved-list"></div>
+    </main>
+
+    <!-- ===== Bottom tab bar ===== -->
+    <nav class="tabbar">
+      <button class="tab active" data-view="today">
+        <span class="tab-icon">☀</span><span>Today</span>
+      </button>
+      <button class="tab" data-view="closet">
+        <span class="tab-icon">▦</span><span>Closet</span>
+      </button>
+      <button class="tab" data-view="saved">
+        <span class="tab-icon">♥</span><span>Saved</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== Add / edit item sheet (slides up from the bottom) ===== -->
+  <div id="sheet-backdrop" class="sheet-backdrop"></div>
+  <section id="item-sheet" class="sheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3 id="sheet-title">Add item</h3>
+      <button id="sheet-close" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+
+    <form id="item-form" class="sheet-body" novalidate>
+      <!-- Photo -->
+      <label class="photo-picker" id="photo-picker">
+        <input type="file" id="photo-input" accept="image/*" hidden>
+        <img id="photo-preview" alt="" hidden>
+        <span id="photo-placeholder" class="photo-placeholder">
+          <span class="photo-plus">+</span>
+          Add photo <small>(optional)</small>
+        </span>
+      </label>
+      <button type="button" id="photo-remove" class="link-btn" hidden>Remove photo</button>
+
+      <div class="field">
+        <label class="field-label" for="item-name">Name <small>(optional)</small></label>
+        <input id="item-name" class="text-input" type="text" placeholder="e.g. Navy oxford shirt" maxlength="40">
+      </div>
+
+      <label class="switch-row">
+        <span>
+          <span class="switch-title">In the laundry</span>
+          <small>The stylist skips it until it's clean</small>
+        </span>
+        <input type="checkbox" id="item-laundry" class="switch">
+      </label>
+
+      <div class="field">
+        <span class="field-label">Type</span>
+        <div id="chips-type" class="chips"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Color</span>
+        <div id="chips-color" class="swatches"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Style <small>(pick 1 or more)</small></span>
+        <div id="chips-style" class="chips"></div>
+      </div>
+
+      <div class="field" id="field-fit">
+        <span class="field-label">Fit</span>
+        <div id="chips-fit" class="chips segmented"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Warmth</span>
+        <div id="chips-warmth" class="chips segmented"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Material <small>(helps the stylist mix textures)</small></span>
+        <div id="chips-material" class="chips"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Works for <small>(pick 1 or more)</small></span>
+        <div id="chips-occasion" class="chips"></div>
+      </div>
+
+      <p id="form-error" class="form-error" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" id="delete-item-btn" class="btn btn-ghost-danger" hidden>Delete</button>
+        <button type="submit" class="btn btn-primary btn-grow">Save item</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Scripts load in order: data first, then storage, then screens, then the app starter -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/closet.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/taste.js"></script>
+  <script src="js/stylist.js"></script>
+  <script src="js/shopping.js"></script>
+  <script src="js/today.js"></script>
+  <script src="js/saved.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

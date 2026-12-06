@@ -105,9 +105,9 @@ function renderCloset() {
     grid.innerHTML = `
       <div class="empty">
         <h3>Your closet is empty</h3>
-        <p class="muted">Add your clothes one by one, or load a sample closet to try the app first.</p>
+        <p class="muted">Add your clothes one by one, or load your list of ${SAMPLE_CLOSET.length} clothes.</p>
         <button class="btn btn-primary" data-action="add">Add my first item</button>
-        <button class="btn btn-secondary" data-action="sample">Load sample closet</button>
+        <button class="btn btn-secondary" data-action="sample">Add my ${SAMPLE_CLOSET.length} clothes</button>
       </div>`;
     return;
   }
@@ -359,9 +359,11 @@ function setLaundry(ids, inLaundry) {
   renderCloset();
 }
 
-// This phone has an older starter closet → swap in the new one.
-// Only clothes from the OLD starter list are removed, so anything you added
-// yourself (and your shoes, photos, laundry) stays exactly as it was.
+// This phone has an older starter closet → bring it up to date, ONCE:
+//   - clothes from the very first sample list are removed
+//   - any of your 26 clothes that aren't in the closet are added
+// Anything you added yourself (and photos, laundry) stays exactly as it was.
+// Because it only runs once per version, deleting a shirt later keeps it deleted.
 function upgradeStarterCloset() {
   const prefs = loadPrefs();
   if ((prefs.seedVersion || 1) >= SAMPLE_VERSION) return;   // already up to date
@@ -378,14 +380,14 @@ function upgradeStarterCloset() {
   saveCloset(closet);
   saveTodayOutfit(null);           // today's outfit may use clothes that are gone
   savePrefs({ ...prefs, seedVersion: SAMPLE_VERSION });
-  setTimeout(() => showToast(`Closet updated: ${added.length} of your clothes added`), 600);
+  if (added.length) setTimeout(() => showToast(`Closet updated: ${added.length} of your clothes added`), 600);
 }
 
 function loadSampleCloset() {
   closet = SAMPLE_CLOSET.map(item => ({ ...item, id: makeId(), photo: null }));
   saveCloset(closet);
   renderCloset();
-  showToast(`Loaded ${closet.length} sample items`);
+  showToast(`Added your ${closet.length} clothes`);
 }
 
 // ---------------------------------------------------------

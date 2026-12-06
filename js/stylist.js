@@ -86,6 +86,12 @@ function formality(item) {
 // ---------------------------------------------------------
 // 1. Which pieces does this occasion need?
 // ---------------------------------------------------------
+// Do you own ANY shoes (counting ones in the laundry)? If not, outfits are
+// picked without shoes instead of being blocked.
+function hasAnyShoes() {
+  return closet.some(item => item.type === 'shoes');
+}
+
 function slotsFor(occasion, style, weather) {
   const band = weather ? weather.band : null;
   const goingOut = occasion !== 'home';
@@ -175,6 +181,9 @@ function allOutfits(closet, ctx) {
     const found = candidatesFor(closet, type, ctx);
     // No jackets at all? Still dress you; the weather rule will flag it.
     if (found.items.length === 0 && type === 'jacket' && occasion !== 'weather') continue;
+    // No shoes in the closet at all (not even in the laundry)? Still pick the
+    // clothes; the Today screen reminds you to add your shoes.
+    if (found.items.length === 0 && type === 'shoes' && !hasAnyShoes()) continue;
     if (found.items.length === 0) {
       return { problem: { ok: false, style, occasion, missing: { type, style, occasion } } };
     }

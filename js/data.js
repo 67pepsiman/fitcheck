@@ -96,11 +96,11 @@ function findById(list, id) {
   return list.find(x => x.id === id);
 }
 
-// YOUR closet (version 2, from your own list). Shoes, hats and the watch
-// are kept from the first version, since your list didn't include them.
+// YOUR closet: the 26 clothes from your own list (version 3).
+// No shoes, hats or accessories: add those in the app.
 // Bump SAMPLE_VERSION whenever this list changes, so phones that already
 // have the old list get the new one (see upgradeStarterCloset in closet.js).
-const SAMPLE_VERSION = 2;
+const SAMPLE_VERSION = 3;
 const SAMPLE_CLOSET = [
   // ---- T-shirts ----
   { name: 'White T-shirt',              type: 'top',    color: 'white',    styles: ['clean','street','smart'], fit: 'regular', warmth: 'light',  material: 'cotton',  occasions: ['school','friends','home','gym','date'] },
@@ -134,14 +134,6 @@ const SAMPLE_CLOSET = [
   { name: 'Dark blue jeans',            type: 'bottom', color: 'navy',     styles: ['clean','smart'],          fit: 'regular', warmth: 'medium', material: 'denim',   occasions: ['school','friends','date','dressy'] },
   { name: 'Faded green jeans',          type: 'bottom', color: 'sage',     styles: ['street','clean'],         fit: 'regular', warmth: 'medium', material: 'denim',   occasions: ['school','friends'] },
   { name: 'Brown cargo pants',          type: 'bottom', color: 'brown',    styles: ['street'],                 fit: 'baggy',   warmth: 'medium', material: 'cotton',  occasions: ['school','friends','home','weather'] },
-  // ---- Kept from version 1 (not in your list) ----
-  { name: 'White leather sneakers', type: 'shoes', color: 'white',   styles: ['clean','smart','street'], fit: 'regular', warmth: 'medium', material: 'leather', occasions: ['school','friends','date','dressy'] },
-  { name: 'Brown loafers',        type: 'shoes',  color: 'brown',    styles: ['smart'],                  fit: 'regular', warmth: 'light',  material: 'leather', occasions: ['dressy','date'] },
-  { name: 'Black running shoes',  type: 'shoes',  color: 'black',    styles: ['street'],                 fit: 'regular', warmth: 'light',  material: 'mesh',    occasions: ['gym','friends','home'] },
-  { name: 'Waterproof boots',     type: 'shoes',  color: 'brown',    styles: ['street','clean'],         fit: 'regular', warmth: 'warm',   material: 'leather', occasions: ['weather','school'] },
-  { name: 'Black cap',            type: 'hat',    color: 'black',    styles: ['street'],                 fit: 'regular', warmth: 'light',  material: 'cotton',  occasions: ['friends','school','gym'] },
-  { name: 'Red beanie',           type: 'hat',    color: 'red',      styles: ['street'],                 fit: 'regular', warmth: 'warm',   material: 'knit',    occasions: ['weather','friends','school'] },
-  { name: 'Silver watch',         type: 'accessory', color: 'grey',  styles: ['smart','clean'],          fit: 'regular', warmth: 'light',  material: null,      occasions: ['school','dressy','date'] },
 ];
 
 // The clothes from version 1 that are NOT in your new list. On a phone that

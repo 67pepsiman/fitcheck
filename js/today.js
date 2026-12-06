@@ -312,6 +312,7 @@ function drawOutfit(animate) {
     ${extras.length ? `<div class="board board-extras">${extras.map(renderPiece).join('')}</div>` : ''}
     <div class="checks">${verdict.checks.map(renderCheck).join('')}</div>
     ${o.loose.length ? `<p class="outfit-note">No ${findById(STYLES, o.style).label.toLowerCase()} ${o.loose.join(' or ')} for this, so it used the closest match.</p>` : ''}
+    ${!hasAnyShoes() && o.occasion !== 'home' ? `<p class="outfit-note">👟 No shoes in your closet yet, so this outfit skips them. Add your shoes in the Closet tab and they'll be matched too.</p>` : ''}
     ${o.wearId ? renderLogged(items) : ''}
   `;
 

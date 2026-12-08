@@ -585,9 +585,25 @@ function pickOutfit(closet, choices) {
     if (!seen.has(key)) { seen.add(key); bestPerCore.push(o); }
   }
 
-  // Choose randomly among the top few that are close to the best score,
-  // so "Pick again" gives you different GOOD outfits, not just the #1 every time
+  // Every outfit close to the best score is a GOOD outfit.
   const best = bestPerCore[0].total;
-  const shortlist = bestPerCore.filter(o => o.total >= best - 4).slice(0, 5);
-  return pickRandom(shortlist);
+  const good = bestPerCore.filter(o => o.total >= best - GOOD_ENOUGH);
+
+  // Pick the BOTTOM first, fairly, from every bottom that makes a good outfit.
+  // (Picking from just the top 5 outfits kept landing on the same 2–3 pants,
+  // because the best few outfits usually share a bottom.)
+  const bottomId = o => o.pieces.bottom.id;
+  let bottoms = [...new Set(good.map(bottomId))];
+  // "Pick again": prefer pants you haven't been shown yet today
+  const seenBottoms = avoid.map(key => key.split('|')[1]);
+  const unseen = bottoms.filter(id => !seenBottoms.includes(id));
+  if (unseen.length) bottoms = unseen;
+  const chosen = pickRandom(bottoms);
+
+  // Then one of the best few outfits built on those pants
+  const withIt = good.filter(o => bottomId(o) === chosen);
+  return pickRandom(withIt.slice(0, 3));
 }
+
+// How many points below the best outfit still counts as "good"
+const GOOD_ENOUGH = 4;

@@ -577,11 +577,12 @@ function pickOutfit(closet, choices) {
   const clean = options.filter(o => o.brokenRules === 0);
   if (clean.length) options = clean;
 
-  // Keep only the best version of each top+bottom pair (already best first)
+  // Keep only the best version of each top + bottom + jacket combo (already
+  // best first). Shoes and extras are then just the best match for those.
   const bestPerCore = [];
   const seen = new Set();
   for (const o of options) {
-    const key = coreKey(o.pieces);
+    const key = coreKey(o.pieces) + '|' + (o.pieces.jacket ? o.pieces.jacket.id : '');
     if (!seen.has(key)) { seen.add(key); bestPerCore.push(o); }
   }
 
@@ -589,20 +590,24 @@ function pickOutfit(closet, choices) {
   const best = bestPerCore[0].total;
   const good = bestPerCore.filter(o => o.total >= best - GOOD_ENOUGH);
 
-  // Pick the BOTTOM first, fairly, from every bottom that makes a good outfit.
-  // (Picking from just the top 5 outfits kept landing on the same 2–3 pants,
-  // because the best few outfits usually share a bottom.)
-  const bottomId = o => o.pieces.bottom.id;
-  let bottoms = [...new Set(good.map(bottomId))];
+  // Pick one piece at a time, FAIRLY: first the jacket (you own the fewest,
+  // and they're the pickiest about what they go with), then the pants, then
+  // the top. Each time, every item that still makes a good outfit gets an
+  // equal chance. (Picking from just the top 5 outfits kept landing on the
+  // same 2–3 pants and the same jacket, because the best few outfits
+  // usually share them.)
   // "Pick again": prefer pants you haven't been shown yet today
   const seenBottoms = avoid.map(key => key.split('|')[1]);
-  const unseen = bottoms.filter(id => !seenBottoms.includes(id));
-  if (unseen.length) bottoms = unseen;
-  const chosen = pickRandom(bottoms);
-
-  // Then one of the best few outfits built on those pants
-  const withIt = good.filter(o => bottomId(o) === chosen);
-  return pickRandom(withIt.slice(0, 3));
+  const newPants = good.filter(o => !seenBottoms.includes(o.pieces.bottom.id));
+  let pool = newPants.length ? newPants : good;
+  for (const type of ['jacket', 'bottom', 'top']) {
+    const idOf = o => (o.pieces[type] ? o.pieces[type].id : 'none');
+    const ids = [...new Set(pool.map(idOf))];
+    const chosen = pickRandom(ids);
+    pool = pool.filter(o => idOf(o) === chosen);
+  }
+  // Whatever is left differs only in shoes and extras: take one of the best
+  return pickRandom(pool.slice(0, 3));
 }
 
 // How many points below the best outfit still counts as "good"

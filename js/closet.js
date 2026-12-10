@@ -67,8 +67,20 @@ function initCloset() {
 // ---------------------------------------------------------
 // Drawing the closet
 // ---------------------------------------------------------
+// Hoodies & sweatshirts live in two places for the stylist: pullovers are
+// TOPS (you wear them as your shirt) and zip-ups are JACKETS (you wear them
+// open or closed over a tee). This filter shows all of them together.
+// It goes by the name, so call new ones "... hoodie" or "... sweatshirt".
+function isHoodie(item) {
+  return /hoodie|sweatshirt|quarter-zip|crewneck|zip-up/i.test(item.name);
+}
+
 function renderFilterBar() {
-  const filters = [{ id: 'all', plural: 'All' }, ...TYPES];
+  const filters = [{ id: 'all', plural: 'All' }];
+  for (const t of TYPES) {
+    filters.push(t);
+    if (t.id === 'jacket') filters.push({ id: 'hoodies', plural: 'Hoodies' });
+  }
   // Show a Laundry filter only when something is in the wash
   const inWash = closet.filter(x => x.inLaundry).length;
   if (inWash > 0 || closetFilter === 'laundry') filters.push({ id: 'laundry', plural: `🧺 Laundry (${inWash})` });
@@ -94,6 +106,7 @@ function renderCloset() {
   let shown;
   if (closetFilter === 'all') shown = closet;
   else if (closetFilter === 'laundry') shown = closet.filter(item => item.inLaundry);
+  else if (closetFilter === 'hoodies') shown = closet.filter(isHoodie);
   else shown = closet.filter(item => item.type === closetFilter);
 
   $('#closet-count').textContent = `${closet.length} item${closet.length === 1 ? '' : 's'}`;
@@ -125,7 +138,7 @@ function renderCloset() {
 
   // Closet has items, but none match this filter
   if (shown.length === 0) {
-    const type = findById(TYPES, closetFilter);
+    const type = findById(TYPES, closetFilter) || { plural: 'Hoodies' };
     grid.innerHTML = `
       <div class="empty">
         <h3>No ${type.plural.toLowerCase()} yet</h3>
@@ -329,7 +342,8 @@ function onSaveItem(e) {
 
   // If the current filter would hide the item you just saved, switch to "All"
   const hidden = (findById(TYPES, closetFilter) && closetFilter !== type) ||
-                 (closetFilter === 'laundry' && !item.inLaundry);
+                 (closetFilter === 'laundry' && !item.inLaundry) ||
+                 (closetFilter === 'hoodies' && !isHoodie(item));
   if (hidden) closetFilter = 'all';
   renderFilterBar(); // the Laundry count may have changed
 

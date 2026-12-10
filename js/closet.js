@@ -107,6 +107,8 @@ function renderCloset() {
   if (closetFilter === 'all') shown = closet;
   else if (closetFilter === 'laundry') shown = closet.filter(item => item.inLaundry);
   else if (closetFilter === 'hoodies') shown = closet.filter(isHoodie);
+  // Jackets also lists pullover hoodies, since they can be your outer layer
+  else if (closetFilter === 'jacket') shown = closet.filter(item => item.type === 'jacket' || canLayer(item));
   else shown = closet.filter(item => item.type === closetFilter);
 
   $('#closet-count').textContent = `${closet.length} item${closet.length === 1 ? '' : 's'}`;
@@ -341,7 +343,8 @@ function onSaveItem(e) {
   }
 
   // If the current filter would hide the item you just saved, switch to "All"
-  const hidden = (findById(TYPES, closetFilter) && closetFilter !== type) ||
+  const hidden = (findById(TYPES, closetFilter) && closetFilter !== type &&
+                  !(closetFilter === 'jacket' && canLayer(item))) ||
                  (closetFilter === 'laundry' && !item.inLaundry) ||
                  (closetFilter === 'hoodies' && !isHoodie(item));
   if (hidden) closetFilter = 'all';

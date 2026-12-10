@@ -278,18 +278,20 @@ function drawOutfit(animate) {
     return;
   }
 
-  // Turn ids back into full items, in head-to-toe order
-  const items = PIECE_ORDER
-    .filter(type => o.pieces[type])
-    .map(type => closet.find(item => item.id === o.pieces[type]));
+  // Turn ids back into full items, in head-to-toe order. We go by SLOT
+  // (jacket, top, ...) not by the item's type, because a hoodie can fill
+  // the jacket slot while a T-shirt fills the top slot.
+  const slots = PIECE_ORDER.filter(slot => o.pieces[slot]);
+  const pieces = {};
+  slots.forEach(slot => { pieces[slot] = closet.find(item => item.id === o.pieces[slot]); });
+  const items = slots.map(slot => pieces[slot]);
+  const piece = slot => renderPiece(pieces[slot], slot);
 
-  const main = items.filter(i => ['jacket', 'top', 'bottom'].includes(i.type));
-  const extras = items.filter(i => !['jacket', 'top', 'bottom'].includes(i.type));
+  const main = slots.filter(s => ['jacket', 'top', 'bottom'].includes(s));
+  const extras = slots.filter(s => !['jacket', 'top', 'bottom'].includes(s));
 
   // Ask the stylist WHY this outfit works. We re-check every time we draw,
   // so if you edit an item, the reason updates too.
-  const pieces = {};
-  items.forEach(item => { pieces[item.type] = item; });
   const verdict = scoreOutfit(pieces, {
     style: o.style, occasion: o.occasion, weather: currentWeather,
     worn: recentlyWorn(), taste: buildTaste(closet),
@@ -308,8 +310,8 @@ function drawOutfit(animate) {
       </div>
     </div>
     <p class="outfit-reason">${escapeHtml(verdict.reason)}</p>
-    <div class="board board-main cols-${main.length}">${main.map(renderPiece).join('')}</div>
-    ${extras.length ? `<div class="board board-extras">${extras.map(renderPiece).join('')}</div>` : ''}
+    <div class="board board-main cols-${main.length}">${main.map(piece).join('')}</div>
+    ${extras.length ? `<div class="board board-extras">${extras.map(piece).join('')}</div>` : ''}
     <div class="checks">${verdict.checks.map(renderCheck).join('')}</div>
     ${o.loose.length ? `<p class="outfit-note">No ${findById(STYLES, o.style).label.toLowerCase()} ${o.loose.join(' or ')} for this, so it used the closest match.</p>` : ''}
     ${!hasAnyShoes() && o.occasion !== 'home' ? `<p class="outfit-note">👟 No shoes in your closet yet, so this outfit skips them. Add your shoes in the Closet tab and they'll be matched too.</p>` : ''}
@@ -328,13 +330,15 @@ function drawOutfit(animate) {
   }
 }
 
-function renderPiece(item) {
+function renderPiece(item, slot) {
   const color = findById(COLORS, item.color);
   const picture = item.photo ? `<img src="${item.photo}" alt="">` : '';
+  // A hoodie in the jacket slot is your "Layer"
+  const label = slot === 'jacket' && item.type !== 'jacket' ? 'Layer' : findById(TYPES, slot || item.type).label;
   return `
     <div class="piece">
       <div class="piece-img" style="--swatch:${color.hex}">${picture}</div>
-      <div class="piece-type">${findById(TYPES, item.type).label}</div>
+      <div class="piece-type">${label}</div>
       <div class="piece-name">${escapeHtml(item.name)}</div>
     </div>`;
 }

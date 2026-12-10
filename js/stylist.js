@@ -134,6 +134,21 @@ function fitsOccasion(item, occasion, weather) {
   return item.occasions.includes(occasion);
 }
 
+// Pullover hoodies and sweatshirts (fleece tops) do double duty: they can be
+// your shirt, OR your outer layer over a T-shirt, like a jacket.
+function canLayer(item) {
+  return item.type === 'top' && item.material === 'fleece';
+}
+
+// Does this combo make sense to wear? A pullover worn as the layer needs a
+// light shirt under it: a tee or polo, not the same hoodie or another hoodie.
+function layersMakeSense(c) {
+  if (!c.jacket || !c.top) return true;
+  if (c.jacket.id === c.top.id) return false;
+  if (canLayer(c.jacket)) return c.top.warmth === 'light';
+  return true;
+}
+
 // The pieces people notice if you repeat them. Rewearing shoes, jackets,
 // hats or a watch is normal, so those only lose a few points (see Rule 8).
 const STRICT_NO_REPEAT_TYPES = ['top', 'bottom'];
@@ -143,16 +158,18 @@ const STRICT_NO_REPEAT_TYPES = ['top', 'bottom'];
 // That's easier than passing 5 separate arguments to every function.
 function candidatesFor(closet, type, ctx) {
   const { style, occasion, weather, worn = {} } = ctx;
-  let ofType = closet.filter(item => item.type === type && fitsOccasion(item, occasion, weather));
+  // A pullover hoodie or sweatshirt can also be your outer layer (over a tee)
+  const fills = item => item.type === type || (type === 'jacket' && canLayer(item));
+  let ofType = closet.filter(item => fills(item) && fitsOccasion(item, occasion, weather));
   // On cold or cool days a coat isn't really "for" one occasion: any jacket in
   // your style can go over the outfit (your wool coat works for friends too).
   const chilly = weather && (weather.band === 'cold' || weather.band === 'cool');
   if (type === 'jacket' && chilly) {
-    ofType = closet.filter(item => item.type === 'jacket' &&
+    ofType = closet.filter(item => fills(item) &&
       (fitsOccasion(item, occasion, weather) || item.styles.includes(style)));
   }
   // It's cold and nothing is tagged for this occasion? Any jacket beats no jacket.
-  if (ofType.length === 0 && type === 'jacket') ofType = closet.filter(item => item.type === 'jacket');
+  if (ofType.length === 0 && type === 'jacket') ofType = closet.filter(fills);
 
   const exact = ofType.filter(item => item.styles.includes(style));
   // "Fresh" = not a top/bottom you wore in the last few days
@@ -221,6 +238,10 @@ function allOutfits(closet, ctx) {
       }
       combos.push(combo);
     }
+  }
+  combos = combos.filter(layersMakeSense);
+  if (combos.length === 0) {
+    return { problem: { ok: false, style, occasion, missing: { type: 'jacket', style, occasion } } };
   }
   return { combos, loose };
 }
@@ -376,8 +397,13 @@ function scoreOutfit(pieces, ctx) {
     if (!closedOk) score -= 3;
     if (jacketColor.kind === 'neutral') score += 1;
     if (jacket.material && jacket.material !== top.material) score += 1;
-    checks.push({ ok: layerOk, label: layerOk ? 'Works open or closed' : 'Layer clashes' });
-    if (layerOk) highlights.push({ text: `The ${noun(jacket)} works open or closed.`, points: 1.5 });
+    if (canLayer(jacket)) {
+      // A pullover can't be worn open, so "open or closed" doesn't apply
+      checks.push({ ok: closedOk, label: closedOk ? 'Layered over a tee' : 'Layer clashes' });
+    } else {
+      checks.push({ ok: layerOk, label: layerOk ? 'Works open or closed' : 'Layer clashes' });
+      if (layerOk) highlights.push({ text: `The ${noun(jacket)} works open or closed.`, points: 1.5 });
+    }
   }
 
   // ---------- Rule 6: TEXTURE ----------
@@ -415,11 +441,17 @@ function scoreOutfit(pieces, ctx) {
       if (!jacket) {
         if (occasion !== 'home' && occasion !== 'gym') { score -= 8; problem = 'Needs a jacket'; }
       } else if (band === 'cold') {
-        score += { warm: 4, medium: 1, light: -5 }[jacket.warmth];
-        if (jacket.warmth === 'light') problem = 'Jacket too light';
+        // A thin layer (like an overshirt) over a hoodie or sweatshirt is as
+        // warm as a medium jacket: two layers trap heat.
+        const doubled = jacket.warmth === 'light' && top.warmth !== 'light';
+        const warmth = doubled ? 'medium' : jacket.warmth;
+        score += { warm: 4, medium: 1, light: -5 }[warmth];
+        if (warmth === 'light') problem = 'Jacket too light';
+        else if (doubled) highlights.push({ text: `The ${noun(jacket)} over the ${noun(top)} makes two warm layers for ${w.feelsLow}°.`, points: 3.5 });
         else highlights.push({ text: `The ${noun(jacket)} handles the ${w.feelsLow}° cold.`, points: 3.5 });
       } else {
-        score += { warm: -1, medium: 3, light: 1 }[jacket.warmth];  // a puffer is overkill at 50°
+        const doubled = jacket.warmth === 'light' && top.warmth !== 'light';
+        score += { warm: -1, medium: 3, light: doubled ? 3 : 1 }[jacket.warmth];  // a puffer is overkill at 50°
         highlights.push({ text: `The ${noun(jacket)} is just right for a ${w.feelsLow}° morning.`, points: 2.8 });
       }
       if (band === 'cold' && top.warmth !== 'light') score += 1;   // a warmer base layer
